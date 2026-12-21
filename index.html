@@ -147,6 +147,9 @@
             <button onclick="openModalExportReport()" class="w-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center gap-3 px-4 py-4 rounded-2xl text-sm font-black transition-all">
                 <i data-lucide="file-down" class="w-5 h-5 text-marca-magenta"></i> Exportar a PDF
             </button>
+            <button onclick="downloadBackupJSON()" class="w-full bg-white/5 hover:bg-white/15 text-gray-200 flex items-center justify-center gap-2 px-4 py-3 rounded-2xl text-xs font-black transition-all border border-white/10">
+                <i data-lucide="shield-check" class="w-4 h-4 text-green-400"></i> Descargar Backup
+            </button>
             
             <!-- Estado de Autoguardado silencioso -->
             <div class="bg-black/30 p-3 rounded-xl flex items-center gap-3 border border-gray-800">
@@ -165,6 +168,35 @@
     <!-- Contenido Principal -->
     <main class="flex-1 p-4 md:p-6 overflow-y-auto h-full relative" id="main-content-area">
         <div class="w-full max-w-[1600px] mx-auto">
+
+            <!-- Banner de Seguridad / Estado de Protección -->
+            <div id="sync-warning-banner" class="hidden mb-5 bg-red-50 border-2 border-red-200 text-red-800 px-5 py-4 rounded-[2rem] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="bg-red-100 p-2 rounded-xl flex-shrink-0"><i data-lucide="shield-alert" class="w-5 h-5 text-red-600"></i></div>
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-widest text-red-600">Protección de Datos Activa</p>
+                        <p id="sync-warning-text" class="text-sm font-bold text-red-900 mt-0.5">Aviso de sincronización.</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 flex-shrink-0">
+                    <button id="sync-warning-init-btn" onclick="changeTab('config')" class="hidden bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-black transition-colors">Ir a Backups</button>
+                    <button onclick="downloadBackupJSON()" class="bg-white hover:bg-red-100 text-red-700 border border-red-200 px-4 py-2 rounded-xl text-xs font-black transition-colors">Backup JSON</button>
+                </div>
+            </div>
+
+            <!-- Banner de Rescate desde main_board (solo lectura) -->
+            <div id="rescue-banner" class="hidden mb-5 bg-blue-50 border-2 border-blue-200 text-blue-900 px-5 py-4 rounded-[2rem] flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+                <div class="flex items-start gap-3">
+                    <div class="bg-blue-100 p-2 rounded-xl flex-shrink-0"><i data-lucide="database" class="w-5 h-5 text-blue-600"></i></div>
+                    <div>
+                        <p class="text-xs font-black uppercase tracking-widest text-blue-600">Rescate de Datos Históricos</p>
+                        <p class="text-sm font-bold text-blue-900 mt-0.5">Tu tablero activo tiene pocos datos. Puedes leer <code class="bg-blue-100 px-1.5 py-0.5 rounded text-xs">main_board</code> en modo solo lectura, descargar una copia JSON y restaurar todo aquí.</p>
+                    </div>
+                </div>
+                <button onclick="rescueFromMainBoard()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl text-xs font-black transition-colors flex-shrink-0 shadow-sm">
+                    Rescatar main_board
+                </button>
+            </div>
             
             <header class="mb-8 flex flex-col md:flex-row md:items-end justify-between gap-4">
                 <div class="flex items-start gap-3">
@@ -529,6 +561,62 @@
                         </table>
                     </div>
                 </div>
+
+                <!-- Copias de Seguridad y Protección Anti-Borrado -->
+                <div class="bg-white p-8 rounded-[2rem] shadow-sm border border-gray-100 space-y-6">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-xl font-black text-marca-negro flex items-center gap-2">
+                                <i data-lucide="shield-check" class="w-6 h-6 text-green-600"></i> Copias de Seguridad y Protección
+                            </h2>
+                            <p class="text-sm font-semibold text-gray-500 mt-1">
+                                El sistema bloquea cualquier borrado accidental o sobreescritura antes de sincronizar. Además guarda respaldos automáticos en la nube (últimos 7 días) y en este navegador.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-3 flex-shrink-0">
+                            <button onclick="rescueFromMainBoard()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-3 rounded-2xl text-sm font-black flex items-center gap-2 shadow-md transition-colors">
+                                <i data-lucide="database" class="w-4 h-4"></i> Rescatar main_board
+                            </button>
+                            <button onclick="downloadBackupJSON()" class="bg-marca-negro hover:bg-gray-800 text-white px-5 py-3 rounded-2xl text-sm font-black flex items-center gap-2 shadow-md transition-colors">
+                                <i data-lucide="download" class="w-4 h-4 text-green-400"></i> Descargar JSON
+                            </button>
+                            <label class="bg-marca-magentalight hover:bg-pink-100 text-marca-magenta px-5 py-3 rounded-2xl text-sm font-black flex items-center gap-2 cursor-pointer transition-colors border border-pink-200">
+                                <i data-lucide="upload" class="w-4 h-4"></i> Restaurar JSON
+                                <input type="file" accept=".json,application/json" class="hidden" onchange="restoreBackupFromFile(event)">
+                            </label>
+                            <button id="btn-init-empty-db" onclick="enableEmptyDatabase()" class="hidden bg-red-600 hover:bg-red-700 text-white px-5 py-3 rounded-2xl text-sm font-black flex items-center gap-2 transition-colors">
+                                <i data-lucide="database" class="w-4 h-4"></i> Habilitar Base Nueva
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 pt-2">
+                        <!-- Respaldos en Nube (Firebase) -->
+                        <div class="bg-gray-50 p-5 rounded-3xl border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-xs font-black text-gray-600 uppercase tracking-widest flex items-center gap-2">
+                                    <i data-lucide="cloud" class="w-4 h-4 text-marca-magenta"></i> Respaldos en la Nube (7 días)
+                                </h3>
+                                <button onclick="loadCloudBackupsList(true)" class="text-xs font-black text-marca-magenta hover:underline">Actualizar</button>
+                            </div>
+                            <div id="cloud-backups-list" class="space-y-2 text-xs text-gray-500 font-semibold">
+                                <p>Pulsa "Actualizar" para consultar copias en Firebase.</p>
+                            </div>
+                        </div>
+
+                        <!-- Respaldos Locales (Navegador) -->
+                        <div class="bg-gray-50 p-5 rounded-3xl border border-gray-100">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="text-xs font-black text-gray-600 uppercase tracking-widest flex items-center gap-2">
+                                    <i data-lucide="hard-drive" class="w-4 h-4 text-green-600"></i> Respaldos en este Navegador
+                                </h3>
+                            </div>
+                            <div id="local-backups-list" class="space-y-2 text-xs text-gray-500 font-semibold">
+                                <p>Sin copias locales todavía.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
         </div>
@@ -542,11 +630,11 @@
             <div class="bg-red-50 w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4">
                 <i data-lucide="alert-triangle" class="w-7 h-7 text-red-500"></i>
             </div>
-            <h3 class="text-xl font-black text-marca-negro mb-2">Confirmar acción</h3>
-            <p id="confirm-msg" class="text-sm font-semibold text-gray-500 mb-6">¿Está seguro?</p>
+            <h3 id="confirm-title" class="text-xl font-black text-marca-negro mb-2">Confirmar acción</h3>
+            <p id="confirm-msg" class="text-sm font-semibold text-gray-500 mb-6 whitespace-pre-line">¿Está seguro?</p>
             <div class="flex gap-3">
                 <button onclick="closeConfirmModal(false)" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 p-3.5 rounded-2xl text-sm font-black transition-colors">Cancelar</button>
-                <button onclick="closeConfirmModal(true)" class="flex-1 bg-red-500 hover:bg-red-600 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg">Eliminar</button>
+                <button id="confirm-btn-ok" onclick="closeConfirmModal(true)" class="flex-1 bg-red-500 hover:bg-red-600 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg">Eliminar</button>
             </div>
         </div>
     </div>
@@ -699,7 +787,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDH5op00j6kGektsze1m_6O6mPY5AGxj-Y",
@@ -714,6 +802,7 @@
         const db = getFirestore(app);
         const auth = getAuth(app);
         const documentPath = 'tableros/principal';
+        const LEGACY_BOARD_PATH = 'artifacts/modashop-ceo-app/public/data/boards/main_board';
 
         window.appState = {
             puntosDeVenta: ['Depósito', 'Concordia', 'Chajari', 'Tendens', 'Mauricio (CEO)'],
@@ -734,6 +823,28 @@
         let isFirstSync = true;
         let saveTimeout = null;
         let pendingConfirmAction = null;
+
+        // Estado de protección y respaldos automáticos
+        let isCloudReady = false;
+        let cloudDocMissing = false;
+        let lastCloudGastosCount = 0;
+        let lastCloudServiciosCount = 0;
+        let lastCloudRawSnapshot = null;
+        let deliberateDeleteCount = 0;
+        let pendingSave = false;
+        let lastAutoBackupDate = '';
+        let dailyBackupRunning = false;
+        let cloudBackupsLoadedOnce = false;
+        const LOCAL_BACKUP_KEY = 'modashop_backups_v1';
+        const MAX_LOCAL_BACKUPS = 8;
+
+        // Advertir antes de cerrar la pestaña si hay un guardado pendiente
+        window.addEventListener('beforeunload', (e) => {
+            if (pendingSave || saveTimeout !== null) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
 
         // Exponer funciones al ámbito global
         window.handleLogin = handleLogin;
@@ -767,21 +878,41 @@
         window.updateComparativo = updateComparativo;
         window.autoSaveToCloud = autoSaveToCloud;
         window.closeConfirmModal = closeConfirmModal;
+        window.downloadBackupJSON = downloadBackupJSON;
+        window.restoreBackupFromFile = restoreBackupFromFile;
+        window.loadCloudBackupsList = loadCloudBackupsList;
+        window.restoreFromCloudBackup = restoreFromCloudBackup;
+        window.restoreFromLocalBackup = restoreFromLocalBackup;
+        window.enableEmptyDatabase = enableEmptyDatabase;
+        window.rescueFromMainBoard = rescueFromMainBoard;
+        window.showToast = showToast;
         window.openModalExportReport = () => { document.getElementById('modal-export').classList.add('modal-active'); lucide.createIcons(); };
         window.closeModalExport = () => document.getElementById('modal-export').classList.remove('modal-active');
         window.generarReporteHTML = generarReporteHTML;
 
         window.fmt = (val) => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(val || 0);
 
+        // Notificación flotante tipo toast
+        let toastTimeout = null;
         function showToast(msg) {
             const t = document.getElementById('toast');
-            document.getElementById('toast-msg').innerText = msg;
+            const m = document.getElementById('toast-msg');
+            if (!t || !m) return;
+            m.innerText = msg;
             t.classList.remove('translate-x-full');
-            setTimeout(() => t.classList.add('translate-x-full'), 3000);
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => t.classList.add('translate-x-full'), 3500);
         }
 
-        function showConfirmModal(msg, onConfirm) {
-            document.getElementById('confirm-msg').innerText = msg;
+        // Modal de confirmación personalizado (reemplaza confirm nativo)
+        function showConfirmModal(msg, onConfirm, options = {}) {
+            const titleEl = document.getElementById('confirm-title');
+            const msgEl = document.getElementById('confirm-msg');
+            const okBtn = document.getElementById('confirm-btn-ok');
+            titleEl.innerText = options.title || 'Confirmar acción';
+            msgEl.innerText = msg;
+            okBtn.innerText = options.okText || 'Eliminar';
+            okBtn.className = options.okClass || 'flex-1 bg-red-500 hover:bg-red-600 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg';
             pendingConfirmAction = onConfirm;
             document.getElementById('modal-confirm').classList.add('modal-active');
             lucide.createIcons();
@@ -845,6 +976,22 @@
             if (aside) aside.classList.toggle('sidebar-collapsed');
         }
 
+        function showSyncWarning(msg, showConfigBtn = false) {
+            const banner = document.getElementById('sync-warning-banner');
+            const txt = document.getElementById('sync-warning-text');
+            const cfgBtn = document.getElementById('sync-warning-init-btn');
+            if (!banner || !txt) return;
+            txt.innerText = msg;
+            if (cfgBtn) cfgBtn.classList.toggle('hidden', !showConfigBtn);
+            banner.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function hideSyncWarning() {
+            const banner = document.getElementById('sync-warning-banner');
+            if (banner) banner.classList.add('hidden');
+        }
+
         async function iniciarFirebase() {
             try {
                 document.getElementById('sync-title').innerText = 'CONECTANDO...';
@@ -854,58 +1001,594 @@
                 onSnapshot(boardRef, (snap) => {
                     if (snap.exists()) {
                         const cloudData = snap.data();
-                        appState = { ...appState, ...cloudData };
-                        
-                        if(!appState.presupuestosCEO) appState.presupuestosCEO = {};
-                        if(!appState.gastos) appState.gastos = [];
-                        
+                        // Ignoramos metadatos internos al mezclar con el estado en memoria
+                        const { _meta, _backupMeta, ...cleanCloudData } = cloudData;
+                        appState = { ...appState, ...cleanCloudData };
+
+                        if (!appState.presupuestosCEO) appState.presupuestosCEO = {};
+                        if (!Array.isArray(appState.gastos)) appState.gastos = [];
+                        if (!Array.isArray(appState.serviciosMaster)) appState.serviciosMaster = [];
+
+                        isCloudReady = true;
+                        cloudDocMissing = false;
+                        lastCloudGastosCount = appState.gastos.length;
+                        lastCloudServiciosCount = appState.serviciosMaster.length;
+                        if (saveTimeout === null) deliberateDeleteCount = 0;
+
+                        if (lastCloudGastosCount > 0) {
+                            lastCloudRawSnapshot = JSON.parse(JSON.stringify(appState));
+                            if (isFirstSync) {
+                                saveLocalBackup('inicio-sesion');
+                                if (!snap.metadata.fromCache) maybeSaveDailyCloudBackup();
+                            }
+                        }
+
+                        const initBtn = document.getElementById('btn-init-empty-db');
+                        if (initBtn) initBtn.classList.add('hidden');
+                        const rescueBanner = document.getElementById('rescue-banner');
+                        if (rescueBanner) rescueBanner.classList.toggle('hidden', lastCloudGastosCount > 1);
+                        hideSyncWarning();
+
                         if (!isFirstSync) showToast('Datos actualizados desde la nube');
-                        
-                        document.getElementById('sync-title').innerText = 'SINC. ACTIVA';
+
+                        document.getElementById('sync-title').innerText = 'SINC. PROTEGIDA';
                         document.getElementById('sync-title').className = 'text-[10px] font-black text-green-400 uppercase tracking-widest';
-                        document.getElementById('sync-dot').classList.replace('bg-gray-500', 'bg-green-500');
+                        document.getElementById('sync-dot').className = 'relative inline-flex rounded-full h-3 w-3 bg-green-500';
                         document.getElementById('sync-ping').classList.remove('hidden');
                         document.getElementById('last-sync').innerText = 'Online';
-                        
+
                         renderApp();
                     } else {
-                        if (appState.gastos.length === 0) seedDataPrueba();
-                        autoSaveToCloud(); 
+                        // Nunca se cargan ni guardan datos de prueba automáticamente
+                        isCloudReady = false;
+                        cloudDocMissing = true;
+                        document.getElementById('sync-title').innerText = 'SIN DOCUMENTO';
+                        document.getElementById('sync-title').className = 'text-[10px] font-black text-red-500 uppercase tracking-widest';
+                        document.getElementById('sync-dot').className = 'relative inline-flex rounded-full h-3 w-3 bg-red-500';
+                        document.getElementById('sync-ping').classList.add('hidden');
+                        document.getElementById('last-sync').innerText = 'Guardado bloqueado';
+
+                        const initBtn = document.getElementById('btn-init-empty-db');
+                        if (initBtn) initBtn.classList.remove('hidden');
+                        const rescueBanner = document.getElementById('rescue-banner');
+                        if (rescueBanner) rescueBanner.classList.remove('hidden');
+
+                        showSyncWarning(
+                            'No se encontró el documento principal en Firebase. El autoguardado está BLOQUEADO para proteger tus datos (no se crearon datos de prueba). Si tienes un backup, restáuralo en Prorrateo y PDVs.',
+                            true
+                        );
+                        renderApp();
                     }
                     isFirstSync = false;
                 }, (error) => {
                     console.error("Error Firebase:", error);
+                    isCloudReady = false;
                     document.getElementById('sync-title').innerText = 'ERROR DE RED';
                     document.getElementById('sync-title').className = 'text-[10px] font-black text-red-500 uppercase tracking-widest';
-                    document.getElementById('sync-dot').classList.replace('bg-green-500', 'bg-red-500');
+                    document.getElementById('sync-dot').className = 'relative inline-flex rounded-full h-3 w-3 bg-red-500';
                     document.getElementById('sync-ping').classList.add('hidden');
+                    document.getElementById('last-sync').innerText = 'Guardado bloqueado';
+                    showSyncWarning('No hay conexión con Firebase o las reglas bloquearon el acceso. El guardado está pausado para evitar pérdidas.', false);
                 });
             } catch (e) {
                 console.error("Auth Error:", e);
-                showToast('Modo local (Sin red)');
-                if(appState.gastos.length === 0) seedDataPrueba();
+                isCloudReady = false;
+                document.getElementById('sync-title').innerText = 'SIN CONEXIÓN';
+                document.getElementById('sync-title').className = 'text-[10px] font-black text-red-500 uppercase tracking-widest';
+                document.getElementById('last-sync').innerText = 'Guardado bloqueado';
+                showToast('Sin conexión con Firebase. Guardado bloqueado.');
+                showSyncWarning('No se pudo autenticar con Firebase. No cargues datos hasta recuperar la conexión.', false);
                 renderApp();
             }
         }
 
-        // AUTOGUARDADO SILENCIOSO
-        async function autoSaveToCloud() {
-            if(!auth || !auth.currentUser) return;
-            
+        // AUTOGUARDADO PROTEGIDO (BLOQUEADO HASTA SINCRONIZAR Y CON ESCUDO ANTI-BORRADO)
+        async function autoSaveToCloud(options = {}) {
+            if (!auth || !auth.currentUser) {
+                showToast('Sin sesión activa en Firebase. No se guardó en la nube.');
+                return false;
+            }
+            if (!isCloudReady && !options.forceRestore) {
+                document.getElementById('last-sync').innerText = 'Bloqueado (sin sync)';
+                showToast('Guardado bloqueado: esperando descarga inicial de Firebase.');
+                return false;
+            }
+
+            const currentGastosCount = Array.isArray(appState.gastos) ? appState.gastos.length : 0;
+            const currentServiciosCount = Array.isArray(appState.serviciosMaster) ? appState.serviciosMaster.length : 0;
+
+            // Escudo anti-borrado masivo: impide vaciar o reducir drásticamente datos sin baja explícita
+            if (!options.forceRestore) {
+                const minAllowedGastos = Math.max(0, lastCloudGastosCount - deliberateDeleteCount);
+                const unexpectedEmptyGastos = lastCloudGastosCount > 0 && currentGastosCount === 0 && deliberateDeleteCount < lastCloudGastosCount;
+                const unexpectedMassiveDrop = lastCloudGastosCount >= 5 && currentGastosCount < minAllowedGastos && currentGastosCount < lastCloudGastosCount * 0.6;
+                const unexpectedEmptyServicios = lastCloudServiciosCount >= 3 && currentServiciosCount === 0;
+
+                if (unexpectedEmptyGastos || unexpectedMassiveDrop || unexpectedEmptyServicios) {
+                    console.error('PROTECCIÓN ANTI-BORRADO ACTIVADA:', { lastCloudGastosCount, currentGastosCount, deliberateDeleteCount, lastCloudServiciosCount, currentServiciosCount });
+                    document.getElementById('last-sync').innerText = 'Guardado bloqueado';
+                    showToast('Guardado bloqueado por protección anti-borrado.');
+                    showSyncWarning(
+                        `PROTECCIÓN ANTI-BORRADO: se bloqueó un intento de guardar ${currentGastosCount} gastos sobre ${lastCloudGastosCount} existentes en la nube. Recarga la página o descarga un backup.`,
+                        true
+                    );
+                    return false;
+                }
+            }
+
+            pendingSave = true;
             document.getElementById('last-sync').innerText = 'Guardando...';
             clearTimeout(saveTimeout);
-            
+
             saveTimeout = setTimeout(async () => {
                 try {
                     const boardRef = doc(db, documentPath);
-                    await setDoc(boardRef, appState, { merge: true });
+                    const payload = {
+                        ...appState,
+                        _meta: {
+                            updatedAt: new Date().toISOString(),
+                            gastosCount: Array.isArray(appState.gastos) ? appState.gastos.length : 0,
+                            serviciosCount: Array.isArray(appState.serviciosMaster) ? appState.serviciosMaster.length : 0
+                        }
+                    };
+                    await setDoc(boardRef, payload, { merge: true });
+
+                    lastCloudGastosCount = payload._meta.gastosCount;
+                    lastCloudServiciosCount = payload._meta.serviciosCount;
+                    if (payload._meta.gastosCount > 0) {
+                        lastCloudRawSnapshot = JSON.parse(JSON.stringify(appState));
+                        saveLocalBackup('auto');
+                        maybeSaveDailyCloudBackup();
+                    }
+                    deliberateDeleteCount = 0;
+                    pendingSave = false;
+                    saveTimeout = null;
+
+                    const rescueBanner = document.getElementById('rescue-banner');
+                    if (rescueBanner) rescueBanner.classList.toggle('hidden', payload._meta.gastosCount > 1);
+
                     const now = new Date();
-                    document.getElementById('last-sync').innerText = `Guardado ${now.getHours()}:${now.getMinutes().toString().padStart(2,'0')}`;
-                } catch(e) { 
+                    document.getElementById('last-sync').innerText = `Guardado ${now.getHours()}:${now.getMinutes().toString().padStart(2, '0')}`;
+                } catch (e) {
+                    pendingSave = false;
+                    saveTimeout = null;
                     console.error("Save Error:", e);
                     document.getElementById('last-sync').innerText = 'Error al guardar';
+                    showToast('ERROR al guardar en Firebase. Descarga un Backup ahora.');
+                    showSyncWarning('Ocurrió un error al guardar en la nube. Descarga un Backup JSON inmediatamente para no perder los cambios.', true);
                 }
-            }, 800); 
+            }, 600);
+            return true;
+        }
+
+        // ==========================================
+        // SISTEMA DE BACKUPS (NUBE 7 DÍAS + NAVEGADOR + JSON)
+        // ==========================================
+
+        function getTodayKey() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function extractStateFromBackup(rawObj) {
+            if (!rawObj || typeof rawObj !== 'object') return null;
+            const candidate = (rawObj.data && typeof rawObj.data === 'object') ? rawObj.data : rawObj;
+            if (!Array.isArray(candidate.gastos) || !Array.isArray(candidate.serviciosMaster)) return null;
+            return {
+                puntosDeVenta: Array.isArray(candidate.puntosDeVenta) ? candidate.puntosDeVenta : appState.puntosDeVenta,
+                metodosPago: Array.isArray(candidate.metodosPago) ? candidate.metodosPago : appState.metodosPago,
+                meses: Array.isArray(candidate.meses) ? candidate.meses : appState.meses,
+                anos: Array.isArray(candidate.anos) ? candidate.anos : appState.anos,
+                serviciosMaster: candidate.serviciosMaster,
+                gastos: candidate.gastos,
+                presupuestosCEO: (candidate.presupuestosCEO && typeof candidate.presupuestosCEO === 'object') ? candidate.presupuestosCEO : {}
+            };
+        }
+
+        function buildBackupPayload(reason = 'manual') {
+            return {
+                backupMeta: {
+                    app: 'Tablero Gerencial Modashop',
+                    reason: reason,
+                    createdAt: new Date().toISOString(),
+                    gastosCount: Array.isArray(appState.gastos) ? appState.gastos.length : 0,
+                    serviciosCount: Array.isArray(appState.serviciosMaster) ? appState.serviciosMaster.length : 0
+                },
+                data: extractStateFromBackup(appState)
+            };
+        }
+
+        function downloadBackupJSON() {
+            try {
+                const payload = buildBackupPayload('manual');
+                const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const now = new Date();
+                const stamp = `${getTodayKey()}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Backup_Modashop_${stamp}.json`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`Backup descargado (${payload.backupMeta.gastosCount} gastos).`);
+            } catch (e) {
+                console.error('Error al descargar backup:', e);
+                showToast('No se pudo generar el archivo de backup.');
+            }
+        }
+
+        function getLocalBackups() {
+            try {
+                const raw = localStorage.getItem(LOCAL_BACKUP_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveLocalBackup(reason = 'auto') {
+            if (!Array.isArray(appState.gastos) || appState.gastos.length === 0) return;
+            try {
+                const list = getLocalBackups();
+                const entry = buildBackupPayload(reason);
+                // Evitar saturar copias 'auto' si pasaron menos de 10 minutos con igual cantidad
+                if (reason === 'auto' && list.length > 0) {
+                    const last = list[0];
+                    const diffMs = Date.now() - new Date(last.backupMeta.createdAt).getTime();
+                    if (diffMs < 10 * 60 * 1000 && last.backupMeta.gastosCount === entry.backupMeta.gastosCount) {
+                        return;
+                    }
+                }
+                list.unshift(entry);
+                while (list.length > MAX_LOCAL_BACKUPS) list.pop();
+                try {
+                    localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(list));
+                } catch (quotaErr) {
+                    // Si se llenó localStorage, conservamos las 3 copias más recientes
+                    localStorage.setItem(LOCAL_BACKUP_KEY, JSON.stringify(list.slice(0, 3)));
+                }
+            } catch (e) {
+                console.warn('No se pudo guardar copia local:', e);
+            }
+        }
+
+        function renderLocalBackupsList() {
+            const el = document.getElementById('local-backups-list');
+            if (!el) return;
+            const list = getLocalBackups();
+            if (list.length === 0) {
+                el.innerHTML = '<p class="text-gray-400">Sin copias locales todavía (se crean automáticamente al cargar gastos).</p>';
+                return;
+            }
+            el.innerHTML = list.map((b, idx) => {
+                const fecha = new Date(b.backupMeta.createdAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+                return `<div class="bg-white p-3 rounded-2xl border border-gray-100 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-black text-gray-800">${fecha} <span class="text-[10px] font-bold text-gray-400 uppercase ml-1">(${b.backupMeta.reason})</span></div>
+                        <div class="text-[11px] text-gray-500">${b.backupMeta.gastosCount} gastos • ${b.backupMeta.serviciosCount} servicios</div>
+                    </div>
+                    <button onclick="restoreFromLocalBackup(${idx})" class="bg-gray-100 hover:bg-green-100 hover:text-green-700 text-marca-negro px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors flex-shrink-0">Restaurar</button>
+                </div>`;
+            }).join('');
+        }
+
+        async function saveCloudBackup(docId, dataOverride = null) {
+            try {
+                if (!auth || !auth.currentUser) return false;
+                const source = dataOverride || lastCloudRawSnapshot || appState;
+                if (!source || !Array.isArray(source.gastos) || source.gastos.length === 0) return false;
+                const cleanData = extractStateFromBackup(source);
+                if (!cleanData) return false;
+                const backupRef = doc(db, `tableros/${docId}`);
+                await setDoc(backupRef, {
+                    ...cleanData,
+                    _backupMeta: {
+                        savedAt: new Date().toISOString(),
+                        sourceDoc: documentPath,
+                        gastosCount: cleanData.gastos.length,
+                        serviciosCount: cleanData.serviciosMaster.length
+                    }
+                });
+                return true;
+            } catch (e) {
+                console.warn(`No se pudo guardar backup en nube (${docId}):`, e);
+                return false;
+            }
+        }
+
+        async function maybeSaveDailyCloudBackup() {
+            const today = getTodayKey();
+            if (dailyBackupRunning || lastAutoBackupDate === today) return;
+            if (!auth || !auth.currentUser || !Array.isArray(appState.gastos) || appState.gastos.length === 0) return;
+            if (lastCloudGastosCount > 0 && appState.gastos.length < lastCloudGastosCount * 0.5) return;
+
+            dailyBackupRunning = true;
+            const weekdaySlot = `backup_dia_${new Date().getDay()}`;
+            try {
+                const slotRef = doc(db, `tableros/${weekdaySlot}`);
+                const existing = await getDoc(slotRef);
+                if (existing.exists()) {
+                    const meta = existing.data()._backupMeta || {};
+                    const savedDay = (meta.savedAt || '').slice(0, 10);
+                    const existingCount = Number(meta.gastosCount || 0);
+                    if (savedDay === today && appState.gastos.length < existingCount * 0.5) return;
+                }
+                const ok = await saveCloudBackup(weekdaySlot, appState);
+                if (ok) lastAutoBackupDate = today;
+            } catch (e) {
+                console.warn('No se pudo verificar el backup diario:', e);
+            } finally {
+                dailyBackupRunning = false;
+            }
+        }
+
+        async function loadCloudBackupsList(force = false) {
+            const el = document.getElementById('cloud-backups-list');
+            if (!el) return;
+            if (!auth || !auth.currentUser) {
+                el.innerHTML = '<p class="text-red-500">Conectate a Firebase para consultar respaldos.</p>';
+                return;
+            }
+            if (cloudBackupsLoadedOnce && !force) return;
+            cloudBackupsLoadedOnce = true;
+            el.innerHTML = '<p class="text-gray-400">Buscando copias en Firebase...</p>';
+
+            const slots = [
+                { id: 'backup_previo', label: 'Previo al último cambio/borrado' },
+                { id: 'backup_dia_1', label: 'Lunes' },
+                { id: 'backup_dia_2', label: 'Martes' },
+                { id: 'backup_dia_3', label: 'Miércoles' },
+                { id: 'backup_dia_4', label: 'Jueves' },
+                { id: 'backup_dia_5', label: 'Viernes' },
+                { id: 'backup_dia_6', label: 'Sábado' },
+                { id: 'backup_dia_0', label: 'Domingo' }
+            ];
+
+            const found = [];
+            for (const s of slots) {
+                try {
+                    const snap = await getDoc(doc(db, `tableros/${s.id}`));
+                    if (snap.exists()) {
+                        const d = snap.data();
+                        const meta = d._backupMeta || {};
+                        found.push({
+                            id: s.id,
+                            label: s.label,
+                            savedAt: meta.savedAt || '',
+                            gastosCount: Array.isArray(d.gastos) ? d.gastos.length : 0,
+                            serviciosCount: Array.isArray(d.serviciosMaster) ? d.serviciosMaster.length : 0
+                        });
+                    }
+                } catch (e) {
+                    console.warn('No se pudo leer slot:', s.id, e);
+                }
+            }
+
+            if (found.length === 0) {
+                el.innerHTML = '<p class="text-gray-400">Aún no hay respaldos automáticos en la nube (se generan al cargar gastos).</p>';
+                return;
+            }
+
+            found.sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+            el.innerHTML = found.map(item => {
+                const fecha = item.savedAt ? new Date(item.savedAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }) : 'Sin fecha';
+                return `<div class="bg-white p-3 rounded-2xl border border-gray-100 flex items-center justify-between gap-2">
+                    <div>
+                        <div class="font-black text-gray-800">${item.label} <span class="text-[10px] font-bold text-gray-400 ml-1">${fecha}</span></div>
+                        <div class="text-[11px] text-gray-500">${item.gastosCount} gastos • ${item.serviciosCount} servicios</div>
+                    </div>
+                    <button onclick="restoreFromCloudBackup('${item.id}')" class="bg-marca-magentalight hover:bg-pink-100 text-marca-magenta px-3 py-1.5 rounded-xl text-[11px] font-black transition-colors flex-shrink-0">Restaurar</button>
+                </div>`;
+            }).join('');
+        }
+
+        function restoreBackupObject(rawObj, sourceLabel) {
+            const extracted = extractStateFromBackup(rawObj);
+            if (!extracted) {
+                showToast('El respaldo no tiene un formato válido.');
+                return;
+            }
+            const gCount = extracted.gastos.length;
+            const sCount = extracted.serviciosMaster.length;
+            const cCount = Object.keys(extracted.presupuestosCEO).length;
+
+            showConfirmModal(
+                `¿Restaurar desde ${sourceLabel}? Se cargarán ${gCount} gastos, ${sCount} servicios y ${cCount} presupuestos CEO. Se guardará una copia previa antes de reemplazar.`,
+                async () => {
+                    if (lastCloudRawSnapshot && Array.isArray(lastCloudRawSnapshot.gastos) && lastCloudRawSnapshot.gastos.length > 0) {
+                        saveLocalBackup('antes-de-restaurar');
+                        await saveCloudBackup('backup_previo', lastCloudRawSnapshot);
+                    }
+                    appState = JSON.parse(JSON.stringify(extracted));
+                    isCloudReady = true;
+                    cloudDocMissing = false;
+                    deliberateDeleteCount = 0;
+                    const initBtn = document.getElementById('btn-init-empty-db');
+                    if (initBtn) initBtn.classList.add('hidden');
+                    hideSyncWarning();
+                    renderApp();
+                    autoSaveToCloud({ forceRestore: true });
+                    showToast(`Respaldo restaurado (${gCount} gastos).`);
+                },
+                {
+                    title: 'Restaurar respaldo',
+                    okText: 'Restaurar',
+                    okClass: 'flex-1 bg-green-600 hover:bg-green-700 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg'
+                }
+            );
+        }
+
+        function restoreBackupFromFile(event) {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    restoreBackupObject(parsed, `archivo "${file.name}"`);
+                } catch (e) {
+                    console.error('Error leyendo JSON:', e);
+                    showToast('El archivo seleccionado no es un JSON válido.');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function restoreFromLocalBackup(idx) {
+            const list = getLocalBackups();
+            if (!list[idx]) return;
+            const fecha = new Date(list[idx].backupMeta.createdAt).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
+            restoreBackupObject(list[idx], `respaldo local (${fecha})`);
+        }
+
+        async function restoreFromCloudBackup(docId) {
+            try {
+                const snap = await getDoc(doc(db, `tableros/${docId}`));
+                if (!snap.exists()) {
+                    showToast('No se encontró ese respaldo en Firebase.');
+                    return;
+                }
+                restoreBackupObject(snap.data(), `nube (${docId})`);
+            } catch (e) {
+                console.error('Error restaurando desde nube:', e);
+                showToast('Error al leer el respaldo en la nube.');
+            }
+        }
+
+        function enableEmptyDatabase() {
+            if (!cloudDocMissing) return;
+            showConfirmModal(
+                '¿Confirmas que deseas habilitar el guardado sobre una base de datos nueva y vacía? (No se cargarán datos de prueba).',
+                () => {
+                    isCloudReady = true;
+                    cloudDocMissing = false;
+                    lastCloudGastosCount = Array.isArray(appState.gastos) ? appState.gastos.length : 0;
+                    lastCloudServiciosCount = Array.isArray(appState.serviciosMaster) ? appState.serviciosMaster.length : 0;
+                    const initBtn = document.getElementById('btn-init-empty-db');
+                    if (initBtn) initBtn.classList.add('hidden');
+                    hideSyncWarning();
+                    showToast('Guardado habilitado en la base nueva.');
+                },
+                {
+                    title: 'Habilitar base nueva',
+                    okText: 'Habilitar',
+                    okClass: 'flex-1 bg-marca-negro hover:bg-gray-800 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg'
+                }
+            );
+        }
+
+        // Helper para descargar cualquier objeto como archivo JSON
+        function downloadObjectAsJSON(obj, filename) {
+            const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        // Rescate seguro en modo solo lectura desde artifacts/modashop-ceo-app/public/data/boards/main_board
+        async function rescueFromMainBoard() {
+            if (!auth || !auth.currentUser) {
+                showToast('Esperando autenticación con Firebase. Intenta en unos segundos.');
+                return;
+            }
+            try {
+                showToast('Leyendo main_board en modo solo lectura...');
+                const legacyRef = doc(db, LEGACY_BOARD_PATH);
+                const snap = await getDoc(legacyRef);
+
+                if (!snap.exists()) {
+                    showToast('No se encontró main_board en la ruta esperada.');
+                    return;
+                }
+
+                const rawData = snap.data();
+                const extracted = extractStateFromBackup(rawData);
+                if (!extracted) {
+                    showToast('main_board existe, pero no tiene el formato esperado de gastos/servicios.');
+                    console.log('Estructura encontrada en main_board:', rawData);
+                    return;
+                }
+
+                // Descarga automática de respaldo JSON antes de modificar tableros/principal
+                const now = new Date();
+                const stamp = `${getTodayKey()}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+                const backupPayload = {
+                    backupMeta: {
+                        app: 'Tablero Gerencial Modashop',
+                        reason: 'rescate-solo-lectura-main_board',
+                        sourcePath: LEGACY_BOARD_PATH,
+                        createdAt: now.toISOString(),
+                        gastosCount: extracted.gastos.length,
+                        serviciosCount: extracted.serviciosMaster.length
+                    },
+                    data: extracted
+                };
+                downloadObjectAsJSON(backupPayload, `Backup_RESCATE_main_board_${stamp}.json`);
+
+                // Resumen de meses y años encontrados
+                const mesesSet = new Set();
+                extracted.gastos.forEach(g => {
+                    if (g && g.ano && g.mesStr) mesesSet.add(`${g.mesStr} ${g.ano}`);
+                });
+                const mesesOrdenados = Array.from(mesesSet).sort((a, b) => {
+                    const [mA, yA] = a.split(' ');
+                    const [mB, yB] = b.split(' ');
+                    if (yA !== yB) return Number(yA) - Number(yB);
+                    return appState.meses.indexOf(mA) - appState.meses.indexOf(mB);
+                });
+                const resumenMeses = mesesOrdenados.length > 0 ? mesesOrdenados.join(', ') : 'Sin gastos con mes';
+                const cCount = Object.keys(extracted.presupuestosCEO || {}).length;
+
+                showConfirmModal(
+                    `¡Rescate listo! (main_board NO se modifica)\n\n` +
+                    `• Gastos encontrados: ${extracted.gastos.length}\n` +
+                    `• Servicios fijos: ${extracted.serviciosMaster.length}\n` +
+                    `• Presupuestos CEO: ${cCount}\n` +
+                    `• Meses con datos: ${resumenMeses}\n\n` +
+                    `Ya se descargó una copia de seguridad JSON a tu PC. ¿Copiar estos datos a tu tablero activo (tableros/principal)?`,
+                    async () => {
+                        if (lastCloudRawSnapshot && Array.isArray(lastCloudRawSnapshot.gastos) && lastCloudRawSnapshot.gastos.length > 0) {
+                            saveLocalBackup('antes-de-rescate');
+                            await saveCloudBackup('backup_previo', lastCloudRawSnapshot);
+                        }
+                        appState = JSON.parse(JSON.stringify(extracted));
+                        isCloudReady = true;
+                        cloudDocMissing = false;
+                        deliberateDeleteCount = 0;
+
+                        const initBtn = document.getElementById('btn-init-empty-db');
+                        if (initBtn) initBtn.classList.add('hidden');
+                        const rescueBanner = document.getElementById('rescue-banner');
+                        if (rescueBanner) rescueBanner.classList.add('hidden');
+                        hideSyncWarning();
+
+                        renderApp();
+                        await autoSaveToCloud({ forceRestore: true });
+                        showToast(`¡Rescate completado! ${extracted.gastos.length} gastos restaurados.`);
+                    },
+                    {
+                        title: 'Confirmar rescate de datos',
+                        okText: 'Sí, restaurar',
+                        okClass: 'flex-1 bg-blue-600 hover:bg-blue-700 text-white p-3.5 rounded-2xl text-sm font-black transition-colors shadow-lg'
+                    }
+                );
+            } catch (e) {
+                console.error('Error al rescatar main_board:', e);
+                showToast('Error al leer main_board. Revisa las reglas de Firestore o la consola (F12).');
+                showSyncWarning(
+                    'No se pudo leer artifacts/modashop-ceo-app/public/data/boards/main_board. Verifica las reglas de lectura en Firebase.',
+                    true
+                );
+            }
         }
 
         // ==========================================
@@ -1013,6 +1696,10 @@
         }
 
         function generarFijosDelMes() {
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
             const mSel = document.getElementById('carga-month').value;
             let addedCount = 0;
             const mesIdx = appState.meses.indexOf(mSel);
@@ -1260,6 +1947,11 @@
                 let totalGastos = ceoGastos.reduce((acc, g) => acc + (parseFloat(g.importeTotal) || 0), 0);
                 
                 document.getElementById('lbl-ceo-total').innerText = fmt(presupuestoARS + totalGastos);
+
+                if (!isCloudReady) {
+                    document.getElementById('last-sync').innerText = 'Bloqueado (sin sync)';
+                    return;
+                }
 
                 if (!appState.presupuestosCEO) {
                     appState.presupuestosCEO = {};
@@ -1618,11 +2310,17 @@
                         <button onclick="editServicioMaster(${srv.id})" class="text-marca-negro bg-gray-100 px-4 py-2 rounded-xl font-black text-xs hover:bg-gray-200 transition-colors">Modificar</button>
                     </td></tr>`;
             }).join('');
+            renderLocalBackupsList();
+            loadCloudBackupsList(false);
             lucide.createIcons();
         }
 
         function addPDV(e) {
             e.preventDefault();
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
             const input = document.getElementById('new-pdv-name');
             const val = input.value.trim();
             if(val && !appState.puntosDeVenta.includes(val)) {
@@ -1631,7 +2329,12 @@
             }
         }
         function removePDV(idx) {
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
             showConfirmModal('¿Eliminar este Punto de Venta? El historial se mantiene intacto.', () => {
+                saveLocalBackup('antes-de-eliminar-pdv');
                 appState.puntosDeVenta.splice(idx, 1);
                 autoSaveToCloud();
                 renderConfig();
@@ -1677,6 +2380,10 @@
 
         function saveServicio(e) {
             e.preventDefault();
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
             const t = Array.from(document.querySelectorAll('.pct-input')).reduce((acc, i) => acc + (parseFloat(i.value)||0), 0);
             if(t !== 100) { showToast('El prorrateo debe sumar exactamente 100%.'); return; }
 
@@ -1767,6 +2474,10 @@
 
         function saveGasto(e) {
             e.preventDefault();
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
             const id = document.getElementById('gasto-id').value; const tipo = document.getElementById('gasto-tipo').value;
             const importe = parseFloat(document.getElementById('gasto-importe').value) || 0;
             
@@ -1803,7 +2514,7 @@
 
             if (tipo === 'Fijo') {
                 obj.servicioId = document.getElementById('gasto-servicio').value;
-                if(!id) obj.prorrateoAplicado = JSON.parse(JSON.stringify(appState.serviciosMaster.find(s=>s.id == obj.servicioId).prorrateos)); 
+                if(!id) obj.prorrateoAplicado = JSON.parse(JSON.stringify(appState.serviciosMaster.find(s=>s.id == obj.servicioId)?.prorrateos || {})); 
             } else if (tipo === 'Variable') {
                 obj.concepto = document.getElementById('gasto-concepto').value;
                 obj.prorrateoAplicado = {}; obj.prorrateoAplicado[document.getElementById('gasto-pdv').value] = 100;
@@ -1824,8 +2535,15 @@
         }
 
         function deleteGasto(id) {
-            showConfirmModal('¿Eliminar este gasto permanentemente?', () => {
-                appState.gastos = appState.gastos.filter(g => g.id != id);
+            if (!isCloudReady) {
+                showToast('Esperando conexión con Firebase. Intenta en unos segundos.');
+                return;
+            }
+            showConfirmModal('¿Eliminar este gasto permanentemente? Se guardará un respaldo automático previo.', () => {
+                saveLocalBackup('antes-de-eliminar');
+                if (lastCloudRawSnapshot) saveCloudBackup('backup_previo', lastCloudRawSnapshot);
+                deliberateDeleteCount++;
+                appState.gastos = (appState.gastos || []).filter(g => g.id != id);
                 autoSaveToCloud();
                 renderApp();
             });
@@ -2152,12 +2870,7 @@
         }
 
         function seedDataPrueba() {
-            if(!appState.presupuestosCEO) appState.presupuestosCEO = {};
-            appState.presupuestosCEO["2026-Agosto"] = {usd: 5000, cotizacion: 1200};
-            
-            if(!appState.gastos) appState.gastos = [];
-            const pr = appState.serviciosMaster[0].prorrateos;
-            appState.gastos.push({ id: 2, tipo: 'Fijo', mesStr: 'Agosto', ano: '2026', servicioId: 1, importeTotal: 250000, estado: 'Pendiente', prorrateoAplicado:JSON.parse(JSON.stringify(pr)), fechaVto:'2026-08-10' });
+            // Deshabilitada permanentemente para evitar sobrescribir la base real con datos de prueba.
         }
     </script>
 </body>
